@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+  <title>FinderPaws</title>
+</head>
+
+<body>
+
+  <script>
+    try {
+      const session = JSON.parse(
+        localStorage.getItem(
+          "finderPawsExistingSession"
+        ) || "null"
+      );
+
+      if (session && session.token) {
+        window.location.replace(
+          "./frontend/dashboard.html"
+        );
+      } else {
+        window.location.replace(
+          "./frontend/login.html"
+        );
+      }
+
+    } catch (error) {
+      window.location.replace(
+        "./frontend/login.html"
+      );
+    }
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+:root{--orange:#e9772b;--ink:#243141;--muted:#6e7b8a;--line:#e3e8ee}
+body{margin:0;font:14px/1.6 Arial,Helvetica,sans-serif;color:var(--ink);background:#f4f6f9}
+a,button{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+[hidden]{display:none!important}
+a:focus-visible,button:focus-visible{outline:3px solid #f6ad74;outline-offset:3px}
+.account-page{max-width:960px;padding:28px 24px 70px;margin:auto}
+.account-header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--orange)}
+h1{margin:2px 0;font-size:28px;letter-spacing:-.6px}
+h2{margin:0;font-size:18px}
+.account-header p,.muted{font-size:12px;color:var(--muted)}
+.account-card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:23px;margin-top:20px}
+.card-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}
+.status-badge{font-size:10px;font-weight:800;white-space:nowrap;background:#eef3f0;color:#287146;padding:5px 10px;border-radius:15px}
+.status-badge.unverified{background:#fff4dc;color:#926b18}
+.identity-details{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:20px 0}
+.identity-details dt{font-size:11px;color:var(--muted)}
+.identity-details dd{margin:2px 0;font-weight:700;overflow-wrap:anywhere}
+.account-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.primary-btn,.secondary-btn{display:inline-flex;justify-content:center;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-size:12px;font-weight:700;color:var(--ink);background:#f8f9fb}
+.primary-btn{background:var(--orange);border-color:var(--orange);color:#fff}
+.message{padding:12px 15px;border-radius:9px;border:1px solid #cfe7d6;background:#eef9f1;color:#27633a;font-size:12px;margin-bottom:16px;overflow-wrap:anywhere}
+.message.error{background:#fff0ef;border-color:#efc9c5;color:#b42318}
+@media(max-width:580px){.account-page{padding:18px 14px 50px}.account-header{align-items:flex-start}.account-header .secondary-btn{font-size:10px;white-space:nowrap}h1{font-size:24px}.account-card{padding:17px}.card-heading{align-items:flex-start}.identity-details{grid-template-columns:1fr}.account-actions>*{flex:1}}

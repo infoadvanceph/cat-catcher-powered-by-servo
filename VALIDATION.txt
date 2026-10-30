@@ -1,0 +1,23 @@
+FinderPaws_System validation
+
+138 syntax, local asset, icon glyph, font-header, accessibility-label
+and cross-file configuration checks passed.
+25 automated JavaScript logic checks passed, including name suggestions,
+keyboard selection, escaping, out-of-order search responses, URL resolution,
+login response diagnostics, legacy avatar icons and dynamic comment icons.
+
+Font Awesome Free 6.7.2 CSS, solid/regular TTF and WOFF2 files are bundled.
+TTF glyph maps and WOFF2 container headers were checked.
+
+Limitations:
+- PHP/MariaDB login and email verification have not been executed here.
+- Chromium could not be installed, so browser layout was not rendered.
+- Changing to finderpaws_system_v2 does not recover or repair the old database.
+
+Manual check after startup:
+- Login redirects to frontend/dashboard.html.
+- Paw logo, navigation, search, notification/message and action icons display.
+- Like/unlike and Show/Hide Password keep their icons after interactions.
+- Existing pictures and new random cat pictures still display.
+- Profile form, chat boxes and user search work on desktop/mobile.
+- Monitoring icons display and camera controls retain their icons on state change.

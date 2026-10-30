@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinderPaws — Monitoring System</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="monitoring.css">
+<script>
+try {
+ const session=JSON.parse(localStorage.getItem("finderPawsExistingSession")||"null");
+ if(!session?.token) window.location.replace("../frontend/login.html");
+ else if(session.role!=="admin") window.location.replace("../frontend/dashboard.html");
+} catch {localStorage.removeItem("finderPawsExistingSession");window.location.replace("../frontend/login.html");}
+</script>
+
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/fontawesome.min.css">
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/solid.min.css">
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/regular.min.css">
+  <link rel="stylesheet" href="../assets/icons.css">
+  <script src="../assets/icons.js"></script>
+</head>
+<body>
+<main class="monitoring-page">
+ <header class="monitoring-header"><div><span class="eyebrow">FINDERPAWS / ADMIN</span><h1><i class="fa-solid fa-paw fp-icon" aria-hidden="true"></i> Monitoring System</h1><p class="muted-note">Camera, device location and activity.</p></div><a href="../frontend/dashboard.html" class="back-dashboard-btn"><i class="fa-solid fa-arrow-left fp-icon" aria-hidden="true"></i> Back to FinderPaws</a></header>
+ <section id="gpsMonitoringSection" class="monitoring-section">
+  <div class="section-heading"><div><h2><i class="fa-solid fa-location-dot fp-icon" aria-hidden="true"></i> Admin Device Location</h2><p>Location of the device you are using for this page.</p></div><span id="gpsLocationBadge" class="badge">NOT STARTED</span></div>
+  <div class="gps-layout">
+   <div class="gps-map-card"><div id="trapMap" class="trap-map" aria-label="Admin device location map"></div><span class="map-caption">Admin device · browser location</span></div>
+   <aside class="gps-details-card"><h3>Location Details</h3>
+    <div class="gps-detail-row"><span>Source</span><strong id="gpsTrapId">Admin device</strong></div>
+    <div class="coordinates"><div><span>Latitude</span><strong id="gpsLatitude">--</strong></div><div><span>Longitude</span><strong id="gpsLongitude">--</strong></div></div>
+    <div class="gps-detail-row"><span>Accuracy estimate</span><strong id="adminLocationAccuracy">--</strong></div>
+    <div class="gps-detail-row"><span>Status</span><strong id="gpsReadingStatus">Not started</strong></div>
+    <div class="gps-detail-row"><span>Last reading</span><strong id="gpsDetailLastUpdate">--</strong></div>
+    <div class="location-actions"><button id="locateAdminBtn" class="primary-btn" type="button"><i class="fa-solid fa-location-dot fp-icon" aria-hidden="true"></i> Locate Me</button><button id="stopAdminLocationBtn" class="secondary-btn" type="button" disabled><i class="fa-solid fa-stop fp-icon" aria-hidden="true"></i> Stop Location</button><button id="centerAdminMapBtn" class="secondary-btn" type="button" disabled><i class="fa-solid fa-crosshairs fp-icon" aria-hidden="true"></i> Center Map</button></div>
+    <label class="follow-location"><input id="followAdminLocation" type="checkbox" checked> Follow my location on the map</label>
+    <p id="adminLocationMessage" class="muted-note" role="status">Select Locate Me and allow location access. Accuracy depends on your device.</p>
+   </aside>
+  </div>
+ </section>
+ <section id="cameraMonitoringSection" class="monitoring-section">
+  <div class="section-heading"><div><h2><i class="fa-solid fa-camera fp-icon" aria-hidden="true"></i> Camera & Cat Detection</h2><p>Live preview, manual capture and cat automatic capture.</p></div><span id="detectionStatusBadge" class="badge">DETECTION OFF</span></div>
+  <div class="camera-controls-layout">
+   <div class="camera-preview-card"><div class="camera-card-header"><h3>Webcam Preview</h3><small id="cameraCaptureTime">No image captured yet</small></div>
+    <div id="cameraPreview" class="camera-preview"><video id="laptopCameraVideo" autoplay playsinline muted hidden></video><img id="latestCapture" alt="Latest saved webcam capture" hidden><canvas id="laptopCameraCanvas" hidden></canvas><div id="cameraPlaceholder" class="camera-placeholder"><span aria-hidden="true"><i class="fa-solid fa-camera fp-icon" aria-hidden="true"></i></span><strong>Your webcam preview</strong><p>Choose a webcam, then select Start Webcam.</p></div></div>
+   </div>
+   <aside class="camera-controls-card"><h3>Camera Controls</h3>
+    <label class="field-label">Webcam<select id="webcamDeviceSelect"><option value="">Default camera</option></select></label>
+    <div class="capture-settings"><label class="field-label">Cat confidence (%)<input id="catConfidenceThreshold" type="number" min="70" max="95" step="1" value="80"></label><label class="field-label">Cooldown (seconds)<input id="catCaptureCooldown" type="number" min="10" max="300" step="1" value="30"></label></div>
+    <div class="device-controls-card"><button id="startLaptopCameraBtn" class="primary-btn" type="button" disabled><i class="fa-solid fa-play fp-icon" aria-hidden="true"></i> Start Webcam</button><button id="stopLaptopCameraBtn" class="secondary-btn" type="button" disabled><i class="fa-solid fa-stop fp-icon" aria-hidden="true"></i> Stop Camera</button><button id="captureLaptopCameraBtn" class="secondary-btn" type="button" disabled><i class="fa-solid fa-camera fp-icon" aria-hidden="true"></i> Capture Photo</button><button id="openCaptureGalleryBtn" class="secondary-btn" type="button"><i class="fa-solid fa-images fp-icon" aria-hidden="true"></i> Browse Photos</button><button id="automaticCatCaptureBtn" class="primary-btn wide-btn" type="button" aria-pressed="false" disabled><i class="fa-solid fa-cat fp-icon" aria-hidden="true"></i> Enable Cat Auto Capture</button><button id="retryCaptureSaveBtn" class="secondary-btn" type="button" hidden><i class="fa-solid fa-rotate fp-icon" aria-hidden="true"></i> Retry Save</button><button id="discardCaptureBtn" class="danger-outline-btn" type="button" hidden><i class="fa-solid fa-trash-can fp-icon" aria-hidden="true"></i> Discard Pending Picture</button></div>
+    <p id="captureSaveStatus" class="capture-status" role="status" aria-live="polite">Connecting to the server…</p><p id="automaticCaptureStatus" class="capture-status" role="status" aria-live="polite">Automatic capture is off.</p><p class="muted-note">Automatic: two consecutive cat detections above your threshold. Manual: any scene. Keep this page visible during automatic capture.</p>
+   </aside>
+  </div>
+  <div class="detection-details-card" aria-label="Latest detection result"><div class="detection-detail"><span>Detection result</span><strong id="detectionResult">Detection not started</strong></div><div class="detection-detail"><span>Confidence</span><strong id="detectionConfidence">--</strong></div><div class="detection-detail"><span>Detection time</span><strong id="detectionTime">--</strong></div><div class="detection-detail"><span>Camera tag</span><strong id="detectionTrapId">TRAP-001</strong></div><div class="detection-detail"><span>Door reading</span><strong id="detectionDoorStatus">Unknown</strong></div></div>
+ </section>
+ <section class="monitoring-section">
+  <div class="section-heading"><div><h2><i class="fa-solid fa-bell fp-icon" aria-hidden="true"></i> Notifications & Activity</h2><p>Camera events, location alerts and device status in one place.</p></div><span id="notificationCountBadge" class="badge">0 UNREAD</span></div>
+  <div class="activity-tabs" role="tablist" aria-label="Monitoring activity"><button id="alertsTab" type="button" role="tab" aria-controls="alertsPanel" aria-selected="true" tabindex="0"><i class="fa-solid fa-bell fp-icon" aria-hidden="true"></i> Recent Alerts</button><button id="historyTab" type="button" role="tab" aria-controls="historyPanel" aria-selected="false" tabindex="-1"><i class="fa-solid fa-clock-rotate-left fp-icon" aria-hidden="true"></i> Event History</button><button id="statusTab" type="button" role="tab" aria-controls="statusPanel" aria-selected="false" tabindex="-1"><i class="fa-solid fa-microchip fp-icon" aria-hidden="true"></i> Device Status</button></div>
+  <div id="alertsPanel" role="tabpanel" aria-labelledby="alertsTab"><div class="panel-toolbar"><span>Latest monitoring events</span><button id="markAllNotificationsReadBtn" class="monitoring-small-btn" type="button"><i class="fa-solid fa-check-double fp-icon" aria-hidden="true"></i> Mark All Read</button></div><div id="monitoringNotificationList" class="monitoring-notification-list"></div></div>
+  <div id="historyPanel" role="tabpanel" aria-labelledby="historyTab" hidden><div class="panel-toolbar"><span>History saved in this browser</span><button id="clearMonitoringHistoryBtn" class="monitoring-small-btn" type="button"><i class="fa-solid fa-trash-can fp-icon" aria-hidden="true"></i> Clear History</button></div><div class="history-table-wrap"><table class="monitoring-history-table"><thead><tr><th>Source</th><th>Event</th><th>Time</th><th>Status</th></tr></thead><tbody id="monitoringHistoryBody"></tbody></table></div></div>
+  <div id="statusPanel" role="tabpanel" aria-labelledby="statusTab" hidden><div id="hardwareMonitoringSection"><div class="panel-toolbar"><span id="hardwareLastUpdate">Last update: --</span><button id="manualDoorToggleBtn" class="monitoring-small-btn" type="button" disabled title="Connect the trap controller to enable manual door control."><span id="manualDoorButtonText">Door Control Unavailable</span></button></div><div class="hardware-status-grid"><article class="hardware-status-card"><span>Raspberry Pi</span><strong id="piStatus">Waiting for device</strong><small id="piLastSeen">Last seen: --</small></article><article class="hardware-status-card"><span>Webcam</span><strong id="cameraStatus">Not started</strong><small id="cameraLastCapture">Last capture: --</small></article><article class="hardware-status-card"><span>Admin Location</span><strong id="gpsStatus">Not started</strong><small id="gpsLastUpdate">Last reading: --</small></article><article class="hardware-status-card"><span>Trap Door</span><strong id="doorStatus">Unknown</strong><small id="doorSensorStatus">Sensor: Not connected</small></article></div></div></div>
+ </section>
+</main>
+<button id="captureGalleryLauncher" class="capture-gallery-launcher" type="button" aria-haspopup="dialog" aria-controls="captureGalleryDialog"><span aria-hidden="true"><i class="fa-solid fa-images fp-icon" aria-hidden="true"></i></span> Captured Photos <span id="captureGalleryCount" class="photo-count">0</span></button>
+<dialog id="captureGalleryDialog" class="capture-gallery-dialog" aria-labelledby="captureGalleryHeading"><div class="capture-dialog-header"><div><span class="eyebrow">CAMERA ARCHIVE</span><h2 id="captureGalleryHeading">Captured Photos</h2></div><button id="closeCaptureGalleryBtn" class="monitoring-small-btn" type="button"><i class="fa-solid fa-xmark fp-icon" aria-hidden="true"></i> Close</button></div><div class="gallery-filters"><label class="field-label">Type<select id="captureSourceFilter"><option value="all">All pictures</option><option value="automatic">Cat auto captures</option><option value="manual">Manual captures</option></select></label><label class="field-label">Saved date (UTC)<input id="captureDayFilter" type="date"></label></div><div class="panel-toolbar"><span id="captureGalleryPage">Page 1</span><button id="refreshCaptureGalleryBtn" class="monitoring-small-btn" type="button"><i class="fa-solid fa-rotate fp-icon" aria-hidden="true"></i> Refresh</button></div><p id="captureGalleryStatus" class="capture-status" role="status" aria-live="polite">Connecting to saved pictures…</p><div id="captureGallery" class="capture-gallery"></div><div class="capture-gallery-pagination"><button id="captureGalleryPreviousBtn" class="monitoring-small-btn" type="button" disabled>Previous</button><button id="captureGalleryNextBtn" class="monitoring-small-btn" type="button" disabled>Next</button></div></dialog>
+<dialog id="captureImageDialog" class="capture-image-dialog" aria-labelledby="captureDialogTitle"><div class="capture-dialog-header"><h2 id="captureDialogTitle">Saved picture</h2><button id="closeCaptureDialogBtn" class="monitoring-small-btn" type="button"><i class="fa-solid fa-xmark fp-icon" aria-hidden="true"></i> Close</button></div><img id="captureDialogImage" alt="Selected saved webcam picture" hidden><p id="captureDialogStatus" role="status"></p><div class="image-actions"><a id="downloadCaptureBtn" class="primary-btn" download hidden><i class="fa-solid fa-download fp-icon" aria-hidden="true"></i> Download Picture</a><button id="deleteCaptureDialogBtn" class="danger-outline-btn" type="button" disabled><i class="fa-solid fa-trash-can fp-icon" aria-hidden="true"></i> Delete Picture</button></div></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="camera.js"></script><script src="location.js"></script><script src="monitoring.js"></script>
+</body>
+</html>

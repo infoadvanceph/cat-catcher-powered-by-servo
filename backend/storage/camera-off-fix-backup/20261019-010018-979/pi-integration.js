@@ -1,0 +1,117 @@
+/* Pi integration in the EXISTING FinderPaws Monitoring page. */
+function finderPawsCaptureLabel(record) {
+  return record.source === 'hardware'
+    ? (String(record.model || '').includes('simulation') ? 'Pi simulation capture' : 'Pi hardware capture')
+    : record.source === 'automatic' ? 'Cat auto capture' : 'Manual capture';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const section = byId('cameraMonitoringSection');
+  if (!section || byId('piHardwareContent')) return;
+  const legacyLayout = section.querySelector('.camera-controls-layout');
+  const legacyDetails = section.querySelector('.detection-details-card');
+  const toolbar = document.createElement('div');
+  toolbar.className = 'pi-source-toolbar';
+  toolbar.innerHTML = `<label class="field-label">Monitoring source<select id="piSource"><option value="pi">Raspberry Pi trap</option><option value="browser">Laptop webcam demo</option></select></label><span id="piConnectionBadge" class="badge">CHECKING PI</span>`;
+  section.querySelector('.section-heading').after(toolbar);
+  const content = document.createElement('div');content.id='piHardwareContent';
+  content.innerHTML = `<div id="piConnectionNote" class="pi-connection-note">Connect your paired Raspberry Pi to receive its hardware status.</div>
+  <div class="pi-control-grid"><div><div class="pi-preview-box"><img id="piPreview" alt="Raspberry Pi USB webcam preview" hidden><p id="piPreviewNote">Pi camera is off or unavailable.</p></div><p id="piLastCapture" class="muted-note">No Pi image saved to the gallery yet.</p></div>
+  <aside class="pi-controls"><h3>Trap Hardware Controls</h3><div id="piSensorRows"></div>
+  <dl class="pi-meta"><dt>Detection</dt><dd id="piDetectionState">Unknown</dd><dt>Relay command</dt><dd id="piRelayState">Unknown</dd><dt>Door position</dt><dd>Unknown</dd><dt>Lock position</dt><dd>Unknown</dd></dl>
+  <div class="pi-buttons"><button type="button" class="primary-btn" data-pi-command="camera_on">Camera On</button><button type="button" class="secondary-btn" data-pi-command="camera_off">Camera Off</button><button type="button" class="secondary-btn" data-pi-command="capture">Capture Photo</button><button type="button" class="primary-btn" data-pi-command="arm">Arm Detection</button><button type="button" class="danger-outline-btn" data-pi-command="disarm">Disarm / Cancel Pulse</button><button type="button" class="secondary-btn" data-pi-command="pulse">Pulse Solenoid Relay</button><button type="button" class="secondary-btn" id="piBrowsePhotos">Browse Photos</button></div>
+  <p class="muted-note">IR triggers do not identify cats. Relay pulses are for a verified bench load; motorized gate OPEN/CLOSE and position feedback require the remaining hardware.</p>
+  <p id="piMessage" class="pi-message" role="status" aria-live="polite"></p><div id="piCommands" class="pi-command-list"></div>
+  <details class="pi-pairing"><summary>Raspberry Pi connection setup</summary><label class="field-label">Device ID<input id="piDeviceId" value="TRAP-001" maxlength="64" autocomplete="off"></label>
+  <div class="pi-buttons"><button id="piSetup" type="button" class="secondary-btn">Set up integration</button><button id="piPair" type="button" class="primary-btn">Pair New Pi</button><button id="piRotate" type="button" class="danger-outline-btn">Rotate Pairing Key</button></div>
+  <p class="muted-note">Pair once. Rotating a key disconnects the previous Pi credential and requires reconfiguration.</p><textarea id="piPairingKey" readonly hidden aria-label="One-time Pi pairing key"></textarea><button id="piCopyKey" type="button" class="secondary-btn" hidden>Copy Pairing Key</button><p id="piSetupHint" class="muted-note"></p></details></aside></div>`;
+  toolbar.after(content);
+  const source = byId('piSource');
+  const deviceInput=byId('piDeviceId');
+  source.value=localStorage.getItem('finderPawsHardwareSource')||'pi';
+  deviceInput.value=localStorage.getItem('finderPawsHardwareDevice')||'TRAP-001';
+  const filter=byId('captureSourceFilter');
+  if (filter && ![...filter.options].some(o=>o.value==='hardware')) filter.add(new Option('Pi hardware / simulation','hardware'));
+  let snapshot=null,polling=false,previewBusy=false,previewURL=null,lastGalleryId=null,sensorSignature='';
+  let seen=[];try{seen=JSON.parse(localStorage.getItem('finderPawsPiSeenEvents')||'[]');}catch{}
+  const seenEvents=new Set(Array.isArray(seen)?seen:[]);
+  const piMode=()=>source.value==='pi';
+  const device=()=>deviceInput.value.trim();
+  const token=()=>{try{return JSON.parse(localStorage.getItem('finderPawsExistingSession')||'null')?.token||'';}catch{return '';}};
+  function message(text,error=false){byId('piMessage').textContent=text;byId('piMessage').classList.toggle('pi-error',error);}
+  async function request(action,{body,blob=false}={}){
+    const url=new URL('../backend/php.index.php',location.href);url.search=new URLSearchParams({action,deviceId:device()});
+    const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token()}`,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(!r.ok){const detail=await r.json().catch(()=>({}));const error=Error(detail.error||`Request failed (${r.status})`);error.code=detail.errorCode;error.status=r.status;throw error;}
+    return blob?r.blob():r.json();
+  }
+  function stopPreview(){if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}byId('piPreview').hidden=true;byId('piPreview').removeAttribute('src');byId('piPreviewNote').hidden=false;}
+  function sourceChanged(){
+    localStorage.setItem('finderPawsHardwareSource',source.value);
+    legacyLayout.hidden=piMode();legacyDetails.hidden=piMode();content.hidden=!piMode();
+    if(piMode()){
+      byId('stopLaptopCameraBtn')?.click();
+      section.querySelector('.section-heading p').textContent='Raspberry Pi sensors, webcam, captures and command results.';
+      if(snapshot)render(snapshot);
+    }else{
+      stopPreview();section.querySelector('.section-heading p').textContent='Laptop webcam preview and browser cat detection demo.';
+      monitoringData.camera.connected=!!laptopCameraStream;
+      monitoringData.camera.latestImage='';monitoringData.camera.lastCapture=null;
+      renderHardwareStatus();renderCameraDetection();
+    }
+  }
+  function importEvents(rows){
+    let changed=false;
+    for(const event of [...rows].reverse()){
+      const key=`pi-${device()}-${event.id}`;
+      if(!event?.id||seenEvents.has(key))continue;
+      seenEvents.add(key);
+      if(['SENSOR_BASELINE','HEARTBEAT','COMMAND_QUEUED'].includes(event.event))continue;
+      const {id,time,event:name,...detail}=event;
+      monitoringEvents.unshift({id:key,trapId:device(),eventName:`Pi: ${name}`,message:JSON.stringify(detail),severity:/ERROR|FAILED/.test(name)?'warning':'success',dedupKey:key,read:false,timestamp:time||new Date().toISOString()});changed=true;
+    }
+    if(seenEvents.size>1500){const keep=[...seenEvents].slice(-1000);seenEvents.clear();keep.forEach(k=>seenEvents.add(k));}
+    localStorage.setItem('finderPawsPiSeenEvents',JSON.stringify([...seenEvents]));
+    if(changed){monitoringEvents=monitoringEvents.slice(0,500);saveMonitoringEvents();renderMonitoringEvents();}
+  }
+  function renderSensors(data){
+    const sensors=data.status?.sensors||[];const signature=JSON.stringify([sensors,data.online,data.status?.simulated]);
+    if(signature===sensorSignature)return;sensorSignature=signature;const list=byId('piSensorRows');list.replaceChildren();
+    for(const sensor of sensors){const row=document.createElement('div');row.className='pi-sensor-row';const name=document.createElement('span');name.textContent=`${sensor.name} · BCM${sensor.gpio}`;const value=document.createElement('strong');value.textContent=!data.online?'UNAVAILABLE':sensor.blocked===null?'UNCALIBRATED':sensor.blocked?'BLOCKED':'CLEAR';row.append(name,value);
+      if(data.status.simulated){const button=document.createElement('button');button.type='button';button.disabled=!data.online;button.textContent=sensor.blocked?'Clear':'Block';button.addEventListener('click',()=>command('simulate_sensor',{sensor:sensor.name,blocked:!sensor.blocked}));row.append(button);}list.append(row);}
+  }
+  function render(data){
+    snapshot=data;const status=data.status||{};const online=!!data.online;
+    byId('piConnectionBadge').textContent=online?(status.simulated?'PI ONLINE · SIMULATION':'PI ONLINE · HARDWARE'):data.paired?'PI OFFLINE':'PI NOT PAIRED';
+    byId('piPair').disabled=!!data.paired;byId('piRotate').disabled=!data.paired;
+    byId('piConnectionNote').textContent=online?(status.simulated?'Connected to the Pi agent in simulation mode. Commands operate simulated components.':'Connected to the Pi hardware agent. Verify load wiring before relay tests.'):data.paired?'Start the Pi agent and keep the reverse SSH tunnel open.':'Open connection setup below and pair this Pi.';
+    byId('piDetectionState').textContent=online?status.detection_state||'Unknown':'Unavailable';
+    byId('piRelayState').textContent=online?status.relay_state||'Unknown':'Unavailable';
+    content.querySelectorAll('[data-pi-command]').forEach(button=>{button.disabled=!online||(button.dataset.piCommand==='pulse'&&!status.relay_available);});
+    renderSensors(data);
+    const commands=byId('piCommands');commands.replaceChildren();for(const cmd of data.commands||[]){const row=document.createElement('div');row.className='pi-command-row';const name=document.createElement('span');name.textContent=cmd.action;const result=document.createElement('span');let detail='';try{detail=JSON.parse(cmd.result_json||'{}').detail||'';}catch{}result.textContent=cmd.state+(detail?`: ${detail}`:'');row.append(name,result);commands.append(row);}
+    if(data.capture){byId('piLastCapture').textContent=`Saved in FinderPaws gallery: ${formatDateTime(data.capture.captured_at)}`;if(lastGalleryId!==data.capture.id){lastGalleryId=data.capture.id;byId('refreshCaptureGalleryBtn')?.click();}}
+    importEvents(data.events||[]);
+    if(piMode()){
+      monitoringData.trapId=device();monitoringData.raspberryPi.connected=online;monitoringData.lastSeen=data.lastSeen||null;
+      monitoringData.camera.connected=online&&!!status.camera?.connected;monitoringData.camera.lastCapture=data.capture?.captured_at||null;
+      monitoringData.door={sensorConnected:false,status:'unknown'};monitoringData.detection={catDetected:null,confidence:null,detectedAt:null};
+      renderHardwareStatus();byId('detectionStatusBadge').textContent=online?(status.armed?'IR DETECTION ARMED':'IR DETECTION DISARMED'):'PI UNAVAILABLE';
+      if(!online||!data.previewFresh){stopPreview();byId('piPreviewNote').textContent=online?(status.camera?.error||'No fresh Pi camera frame. Select Camera On.'):'Pi offline. Preview unavailable.';}
+    }
+  }
+  async function poll(){if(polling)return;polling=true;try{const data=await request('pi_status');render(data);if(piMode()&&data.online&&data.previewFresh&&!previewBusy){previewBusy=true;try{const blob=await request('pi_preview',{blob:true});const old=previewURL;previewURL=URL.createObjectURL(blob);byId('piPreview').src=previewURL;byId('piPreview').hidden=false;byId('piPreviewNote').hidden=true;if(old)URL.revokeObjectURL(old);}finally{previewBusy=false;}}}catch(e){render({paired:snapshot?.paired||false,online:false,events:[],commands:[]});message(e.message,true);if(e.code==='HW_SETUP_REQUIRED')byId('piSetup').disabled=false;}finally{polling=false;}}
+  async function command(action,fields={}){try{const data=await request('pi_command',{body:{deviceId:device(),requestId:crypto.randomUUID(),command:{action,...fields}}});message(`Command ${data.command.state}. Check the command result below.`);await poll();}catch(e){message(e.message,true);}}
+  content.querySelectorAll('[data-pi-command]').forEach(b=>b.addEventListener('click',()=>command(b.dataset.piCommand)));
+  byId('piBrowsePhotos').addEventListener('click',()=>byId('openCaptureGalleryBtn')?.click());
+  byId('piSetup').addEventListener('click',async()=>{try{await request('pi_setup',{body:{}});message('Hardware tables ready. Pair the Pi next.');await poll();}catch(e){message(e.message,true);}});
+  async function pair(action){try{const result=await request(action,{body:{deviceId:device()}});byId('piPairingKey').value=result.deviceToken;byId('piPairingKey').hidden=false;byId('piCopyKey').hidden=false;message('Pairing key created. Copy it into configure_agent.py on the Pi. It is shown only in this response.');await poll();}catch(e){message(e.message,true);}}
+  byId('piPair').addEventListener('click',()=>pair('pi_pair'));byId('piRotate').addEventListener('click',()=>pair('pi_rotate'));
+  byId('piCopyKey').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(byId('piPairingKey').value);message('Pairing key copied.');}catch{byId('piPairingKey').select();message('Select and copy the pairing key manually.');}});
+  deviceInput.addEventListener('change',()=>{localStorage.setItem('finderPawsHardwareDevice',device());snapshot=null;sensorSignature='';lastGalleryId=null;stopPreview();poll();});
+  source.addEventListener('change',sourceChanged);
+  const websiteRoot=new URL('../',location.href);
+  byId('piSetupHint').textContent=`Website root: ${websiteRoot.href}. For the reverse SSH tunnel, configure the Pi with http://127.0.0.1:8766${websiteRoot.pathname.replace(/\/$/,'')}. Forward to this website's port (${location.port||'80'}).`;
+  sourceChanged();poll();setInterval(poll,5);
+});

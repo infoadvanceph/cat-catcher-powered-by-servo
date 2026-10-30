@@ -1,0 +1,5 @@
+# Keep old dashboard bookmarks working under XAMPP/Apache when mod_rewrite is enabled.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^index\.html$ dashboard.html [R=302,L]
+</IfModule>

@@ -1,0 +1,11 @@
+# Local/private data: NEVER commit passwords, real accounts, backups or captured photos.
+backend/mail.config.local.php
+backend/storage/account_security.key
+backend/storage/mail_settings.json
+backend/storage/mail_settings_*
+backend/storage/captures/*
+!backend/storage/captures/.htaccess
+!backend/storage/captures/README.txt
+backend/data/data.json
+**/FinderPaws_Backups/
+*.sql.bak

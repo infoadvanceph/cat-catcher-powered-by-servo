@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="paths.js"></script>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1.0">
+ <title>FinderPaws - Account Settings</title>
+ <link rel="stylesheet" href="account.css">
+
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/fontawesome.min.css">
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/solid.min.css">
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/regular.min.css">
+  <link rel="stylesheet" href="../assets/icons.css">
+  <script src="../assets/icons.js"></script>
+</head>
+<body>
+ <main class="account-page">
+  <header class="account-header">
+   <div>
+    <span class="eyebrow">FINDERPAWS</span>
+    <h1><i class="fa-solid fa-gear fp-icon" aria-hidden="true"></i> Account Settings</h1>
+    <p>View your FinderPaws account and verified email.</p>
+   </div>
+   <a class="secondary-btn" href="dashboard.html"><i class="fa-solid fa-arrow-left fp-icon" aria-hidden="true"></i> Dashboard</a>
+  </header>
+  <div id="accountMessage" class="message" role="status" hidden></div>
+  <section class="account-card" aria-labelledby="yourAccountTitle">
+   <div class="card-heading">
+    <h2 id="yourAccountTitle">Your Account</h2>
+    <span id="emailVerificationBadge" class="status-badge">Checking email…</span>
+   </div>
+   <dl class="identity-details">
+    <div><dt>Name</dt><dd id="accountName">Loading…</dd></div>
+    <div><dt>Username</dt><dd id="accountUsername">—</dd></div>
+    <div><dt>Verified email</dt><dd id="accountEmail">—</dd></div>
+    <div><dt>Account role</dt><dd id="accountRole">—</dd></div>
+   </dl>
+   <p class="muted">One registered account per email address. Email verification remains required for login and registration.</p>
+   <div class="account-actions">
+    <button class="secondary-btn" id="refreshAccountBtn" type="button"><i class="fa-solid fa-rotate fp-icon" aria-hidden="true"></i> Refresh Account</button>
+    <a class="primary-btn" href="dashboard.html">Back to Community</a>
+   </div>
+  </section>
+  <section class="account-card" id="adminEmailSection" hidden aria-labelledby="adminEmailTitle">
+   <div class="card-heading"><h2 id="adminEmailTitle">Administrator Email Sender</h2></div>
+   <p class="muted">Manage the system email sender that delivers verification PINs to account owners.</p>
+   <a class="secondary-btn" href="email-setup.html">System Email Setup</a>
+  </section>
+ </main>
+ <script src="account.js?v=20261015-session1"></script>
+</body>
+</html>

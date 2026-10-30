@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="paths.js"></script>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+ <title>FinderPaws - Login</title><link rel="stylesheet" href="styles.css">
+
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/fontawesome.min.css">
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/solid.min.css">
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/regular.min.css">
+  <link rel="stylesheet" href="../assets/icons.css">
+  <script src="../assets/icons.js"></script>
+</head>
+<body>
+ <div class="login-overlay"><section class="login-card">
+  <div class="login-logo" aria-hidden="true"><i class="fa-solid fa-paw fp-icon" aria-hidden="true"></i></div><h1>FinderPaws</h1><p>Connect, care and find. Sign in with your verified account.</p>
+  <div id="loginView">
+   <form id="loginForm">
+    <label for="loginUsername">Username or verified email</label><input id="loginUsername" autocomplete="username" maxlength="254" required>
+    <label for="loginPassword">Password</label><div class="password-wrap"><input id="loginPassword" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-toggle-target="loginPassword" aria-label="Show password"><i class="fa-solid fa-eye fp-icon" aria-hidden="true"></i> Show</button></div>
+    <div id="loginError" class="login-error" role="alert" hidden></div><div id="loginSuccess" class="login-success" role="status" hidden></div>
+    <button id="loginSubmitBtn" class="primary-btn login-submit" type="submit"><i class="fa-solid fa-right-to-bracket fp-icon" aria-hidden="true"></i> Log In</button>
+   </form>
+   <div class="login-links"><button id="forgotPasswordBtn" type="button">Forgot password?</button><span>•</span><button id="createAccountBtn" type="button">Create account</button></div>
+  </div>
+  <div id="registerView" hidden>
+   <button class="back-login" type="button" data-login-view><i class="fa-solid fa-arrow-left fp-icon" aria-hidden="true"></i> Back to login</button><h2>Create account</h2><p>Enter your own email and a FinderPaws password. After PIN verification, your account is saved automatically.</p>
+   <form id="registerForm">
+    <label for="registerName">Name</label><input id="registerName" autocomplete="name" maxlength="50" required>
+    <label for="registerUsername">Username</label><input id="registerUsername" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\-]{3,20}" required>
+    <label for="registerEmail">Email address</label><input id="registerEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+    <label for="registerPassword">Password</label><div class="password-wrap"><input id="registerPassword" type="password" autocomplete="new-password" minlength="10" maxlength="72" required><button class="password-toggle" type="button" data-toggle-target="registerPassword" aria-label="Show password"><i class="fa-solid fa-eye fp-icon" aria-hidden="true"></i> Show</button></div>
+    <label for="registerConfirm">Confirm password</label><div class="password-wrap"><input id="registerConfirm" type="password" autocomplete="new-password" minlength="10" maxlength="72" required><button class="password-toggle" type="button" data-toggle-target="registerConfirm" aria-label="Show password"><i class="fa-solid fa-eye fp-icon" aria-hidden="true"></i> Show</button></div>
+    <p class="auth-note">At least 10 characters. Every email address can be linked to only one FinderPaws account.</p>
+    <div id="registerError" class="login-error" role="alert" hidden></div><button id="registerSubmitBtn" class="primary-btn login-submit" type="submit">Send Verification PIN</button>
+   </form>
+  </div>
+  <div id="verifyView" hidden>
+   <button class="back-login" type="button" data-login-view><i class="fa-solid fa-arrow-left fp-icon" aria-hidden="true"></i> Back to login</button><h2>Verify your email</h2><p id="verifyEmailDisplay" class="verification-email"></p>
+   <form id="verifyEmailForm" hidden><label for="existingVerificationEmail">Email address</label><input id="existingVerificationEmail" type="email" autocomplete="email" maxlength="254" required><button id="sendExistingPinBtn" class="primary-btn login-submit" type="submit">Send Verification PIN</button></form>
+   <form id="verifyForm" hidden><label for="verificationPin">Six-digit verification PIN</label><input id="verificationPin" class="pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required><p id="pinExpiryNote" class="auth-note"></p><button id="verifyPinBtn" class="primary-btn login-submit" type="submit">Verify Email</button><button id="resendPinBtn" class="auth-resend" type="button" disabled>Resend PIN</button></form>
+   <div id="verifyError" class="login-error" role="alert" hidden></div><div id="verifyMessage" class="login-success" role="status" hidden></div><p class="auth-note">Check your inbox and spam folder. Never share your PIN.</p>
+  </div>
+  <div id="forgotView" hidden><button class="back-login" type="button" data-login-view><i class="fa-solid fa-arrow-left fp-icon" aria-hidden="true"></i> Back to login</button><h2>Password recovery</h2><p>Please contact your administrator for password recovery.</p></div>
+  <p class="auth-note"><a href="email-setup.html">Administrator email setup</a> · Configure the system sender once.</p>
+ </section></div><script src="auth.js?v=20261015-session1"></script>
+</body>
+</html>
